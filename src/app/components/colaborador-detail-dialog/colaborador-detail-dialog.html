@@ -1,0 +1,77 @@
+<div class="confirmation-dialog">
+  <h2 mat-dialog-title>Folha Individual</h2>
+  <mat-dialog-content class="mat-typography">
+    @if (data.colaborador; as colaborador) {
+      <section class="detail-section">
+        <h3>Dados do colaborador</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Nome</span>
+            <strong>{{ colaborador.nome }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Matrícula</span>
+            <strong>{{ colaborador.matricula }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Tipo de colaborador</span>
+            <strong>{{ colaborador.tipoColaborador }}</strong>
+          </div>
+        </div>
+      </section>
+      <section class="detail-section">
+        <h3>Resumo salarial</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span>Salário-base</span>
+            <strong>{{ colaborador.salarioBase | currency:'BRL' }}</strong>
+          </div>
+          <div class="detail-item">
+            <span>Adicionais</span>
+            <strong>{{ colaborador.adicionais | currency:'BRL' }}</strong>
+          </div>
+        </div>
+      </section>
+      <section class="detail-section">
+        <h3>Composição salarial</h3>
+        @switch (colaborador.tipoColaborador) {
+          @case ('COMISSIONADO') {
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span>Valor das vendas</span>
+                <strong>{{ colaborador.valorVendas | currency:'BRL' }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Percentual de comissão</span>
+                <strong>{{ colaborador.porcentagemComissao }}%</strong>
+              </div>
+            </div>
+          }
+          @case ('PRODUCAO') {
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span>Valor por unidade</span>
+                <strong>{{ colaborador.valorUnidadeProduzida | currency:'BRL' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Quantidade produzida</span>
+                <strong>{{ colaborador.quantidadeProduzida }}</strong>
+              </div>
+            </div>
+          }
+          @case ('PADRAO') {
+            <p>Colaborador sem remuneração variável.</p>
+          }
+        }
+      </section>
+      <section class="salary-result">
+        <span>Salário final</span>
+        <strong>{{ colaborador.salarioFinal | currency:'BRL' }}</strong>
+      </section>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close>Fechar</button>
+  </mat-dialog-actions>
+</div>

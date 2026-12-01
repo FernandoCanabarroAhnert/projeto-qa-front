@@ -10,6 +10,7 @@ import { IPageResponse } from '../../interfaces/page-response';
 import { ColaboradorService } from '../../services/colaborador';
 import { SnackBarService } from '../../services/snack-bar';
 import { Home } from './home';
+import { ColaboradorDetailDialog } from '../../components/colaborador-detail-dialog/colaborador-detail-dialog';
 
 describe('Home', () => {
   let colaboradorServiceMock: {
@@ -314,6 +315,22 @@ describe('Home', () => {
 
       expect(snackBarMock.openSnackBar).toHaveBeenCalledWith(
         'Erro ao atualizar colaborador. Matrícula já existente.'
+      );
+    });
+  });
+
+  describe('exibirFolhaIndividual', () => {
+    it('deve abrir o diálogo de detalhes do colaborador', () => {
+      dialogMock.open.mockReturnValue(dialogComResultado(undefined));
+      const { component } = criarComponente();
+
+      component.exibirFolhaIndividual(1);
+
+      expect(dialogMock.open).toHaveBeenCalledWith(
+        ColaboradorDetailDialog,
+        expect.objectContaining({
+          data: expect.objectContaining({ colaborador: expect.any(Object) }),
+        })
       );
     });
   });
