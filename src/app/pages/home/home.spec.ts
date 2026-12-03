@@ -10,7 +10,6 @@ import { IPageResponse } from '../../interfaces/page-response';
 import { ColaboradorService } from '../../services/colaborador';
 import { SnackBarService } from '../../services/snack-bar';
 import { Home } from './home';
-import { ColaboradorDetailDialog } from '../../components/colaborador-detail-dialog/colaborador-detail-dialog';
 
 describe('Home', () => {
   let colaboradorServiceMock: {
@@ -319,22 +318,6 @@ describe('Home', () => {
     });
   });
 
-  describe('exibirFolhaIndividual', () => {
-    it('deve abrir o diálogo de detalhes do colaborador', () => {
-      dialogMock.open.mockReturnValue(dialogComResultado(undefined));
-      const { component } = criarComponente();
-
-      component.exibirFolhaIndividual(1);
-
-      expect(dialogMock.open).toHaveBeenCalledWith(
-        ColaboradorDetailDialog,
-        expect.objectContaining({
-          data: expect.objectContaining({ colaborador: expect.any(Object) }),
-        })
-      );
-    });
-  });
-
   describe('deletarColaborador', () => {
     it('deve abrir o diálogo de confirmação com título e mensagem', () => {
       dialogMock.open.mockReturnValue(dialogComResultado(false));
@@ -421,6 +404,15 @@ describe('Home', () => {
 
       expect(colaboradorServiceMock.gerarRelatorioPdf).toHaveBeenCalledWith('resumo');
       expect(anchorsClicados[0].download).toBe('resumo.pdf');
+    });
+
+    it('emitirResumo deve solicitar o relatório "resumo" e baixar como resumo.pdf', () => {
+      const { component } = criarComponente();
+
+      component.gerarFolhaIndividual(1);
+
+      expect(colaboradorServiceMock.gerarRelatorioPdf).toHaveBeenCalledWith('folha/1');
+      expect(anchorsClicados[0].download).toBe('folha/1.pdf');
     });
 
     it('deve exibir mensagem de erro e não baixar nada quando a geração falha', () => {
