@@ -18,7 +18,6 @@ import { IColaboradorResponse } from '../../interfaces/colaborador-response';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SnackBarService } from '../../services/snack-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { ColaboradorDetailDialog } from '../../components/colaborador-detail-dialog/colaborador-detail-dialog';
 
 @Component({
   selector: 'app-home',
@@ -169,15 +168,8 @@ export class Home implements AfterViewInit {
     });
   }
 
-  exibirFolhaIndividual(id: number) {
-    this.colaboradorService.obterPorId(id).pipe(take(1)).subscribe(colaborador => {
-      this.dialog.open(ColaboradorDetailDialog, {
-        width: '450px',
-        data: {
-          colaborador
-        }
-      });
-    });
+  gerarFolhaIndividual(id: number) {
+    this.baixarPdf(`folha/${id}`);
   }
 
   gerarFolha() {
