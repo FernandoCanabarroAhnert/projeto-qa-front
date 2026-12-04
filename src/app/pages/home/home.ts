@@ -10,7 +10,7 @@ import { TipoColaborador } from '../../types/tipo-colaborador';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { take } from 'rxjs';
+import { take, tap } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColaboradorFormDialog } from '../../components/colaborador-form-dialog/colaborador-form-dialog';
 import { ConfirmationDialog } from '../../components/confirmation-dialog/confirmation-dialog';
@@ -204,7 +204,15 @@ export class Home implements AfterViewInit {
 
   private buscarColaboradores(page: number = 0, size: number = 5, sort: string = 'id', direction: string = 'asc', nomeMatricula: string = '') {
     this.colaboradorService.listar(page, size, sort, direction, nomeMatricula, this.filtroColaboradorSelecionado)
-      .pipe(take(1))
+      .pipe(
+        take(1),
+        tap(() => {
+          if (this.paginator) {
+            this.paginator.pageIndex = page;
+            this.paginator.pageSize = size;
+          }
+        })
+      )
       .subscribe(response => {
         this.dataSource = new MatTableDataSource(response.content);
         this.paginator.length = response.totalElements;

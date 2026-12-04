@@ -45,6 +45,12 @@ describe('ColaboradorFormDialog', () => {
     return { target: input } as unknown as Event;
   }
 
+  function preencherBase(component: ColaboradorFormDialog) {
+    component.nome.setValue('Fernando');
+    component.matricula.setValue('591724');
+    component.salarioBase.setValue('5000,00');
+  }
+
   beforeEach(() => {
     dialogRefMock = { close: vi.fn() };
   });
@@ -93,9 +99,7 @@ describe('ColaboradorFormDialog', () => {
 
     it('deve fechar o diálogo com os dados básicos quando o tipo é PADRAO', () => {
       const { component } = criarComponente();
-      component.nome.setValue('Fernando');
-      component.matricula.setValue('591724');
-      component.salarioBase.setValue('5000,00');
+      preencherBase(component);
 
       component.handleSubmit();
 
@@ -109,12 +113,6 @@ describe('ColaboradorFormDialog', () => {
   });
 
   describe('mapeamento dos dados por tipo de colaborador', () => {
-    function preencherBase(component: ColaboradorFormDialog) {
-      component.nome.setValue('Fernando');
-      component.matricula.setValue('591724');
-      component.salarioBase.setValue('5000,00');
-    }
-
     it('COMISSIONADO deve incluir valorVendas e porcentagemComissao convertidos para número', () => {
       const { component } = criarComponente();
       preencherBase(component);
@@ -171,6 +169,160 @@ describe('ColaboradorFormDialog', () => {
     });
   });
 
+  describe('validação condicional por tipo de colaborador', () => {
+    it('deve exigir valorUnidadeProduzida ao tipo PRODUCAO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('PRODUCAO');
+
+      expect(component.valorUnidadeProduzida.hasError('required')).toBe(true);
+    });
+
+    it('deve exigir quantidadeProduzida ao tipo PRODUCAO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('PRODUCAO');
+
+      expect(component.quantidadeProduzida.hasError('required')).toBe(true);
+    });
+
+    it('deve exigir valorVendas ao tipo COMISSIONADO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      expect(component.valorVendas.hasError('required')).toBe(true);
+    });
+
+    it('deve exigir porcentagemComissao ao tipo COMISSIONADO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      expect(component.porcentagemComissao.hasError('required')).toBe(true);
+    });
+
+    it('não deve exigir campos de comissão ou produção quando o tipo é PADRAO', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
+
+    it('não deve exigir campos de produção quando o tipo é COMISSIONADO', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+      component.tipoColaborador.setValue('COMISSIONADO');
+      component.valorVendas.setValue('100');
+      component.porcentagemComissao.setValue('10');
+
+      expect(component.valorUnidadeProduzida.hasError('required')).toBe(false);
+      expect(component.quantidadeProduzida.hasError('required')).toBe(false);
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
+
+    it('ao selecionar PRODUCAO sem preencher os campos, não deve fechar o diálogo', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+      component.tipoColaborador.setValue('PRODUCAO');
+
+      component.handleSubmit();
+
+      expect(dialogRefMock.close).not.toHaveBeenCalled();
+      expect(component.quantidadeProduzida.touched).toBe(true);
+    });
+
+    it('ao trocar de PRODUCAO para PADRAO, os campos de produção deixam de ser obrigatórios', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+      component.tipoColaborador.setValue('PRODUCAO');
+      expect(component.colaboradorForm.valid).toBe(false);
+
+      component.tipoColaborador.setValue('PADRAO');
+
+      expect(component.valorUnidadeProduzida.hasError('required')).toBe(false);
+      expect(component.quantidadeProduzida.hasError('required')).toBe(false);
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
+
+    it('ao trocar para COMISSIONADO, a obrigatoriedade de valorVendas é aplicada sem ação do usuário', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+      expect(component.valorVendas.valid).toBe(true);
+
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      expect(component.valorVendas.hasError('required')).toBe(true);
+    });
+
+    it('PADRAO ignora valores zerados ou fora de faixa nos campos ocultos', () => {
+      const { component } = criarComponente();
+      preencherBase(component);
+      component.valorVendas.setValue('0');
+      component.valorUnidadeProduzida.setValue('0');
+      component.quantidadeProduzida.setValue(0);
+      component.porcentagemComissao.setValue(150);
+
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
+  });
+
+  describe('validação de valores', () => {
+    it('salarioBase deve ser inválido quando zero ou negativo', () => {
+      const { component } = criarComponente();
+
+      component.salarioBase.setValue('0,00');
+      expect(component.salarioBase.hasError('min')).toBe(true);
+
+      component.salarioBase.setValue('-5');
+      expect(component.salarioBase.hasError('min')).toBe(true);
+    });
+
+    it('salarioBase deve ser válido quando positivo', () => {
+      const { component } = criarComponente();
+
+      component.salarioBase.setValue('5000,00');
+
+      expect(component.salarioBase.valid).toBe(true);
+    });
+
+    it('valorVendas deve ser inválido quando zero em COMISSIONADO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      component.valorVendas.setValue('0');
+
+      expect(component.valorVendas.hasError('min')).toBe(true);
+    });
+
+    it('porcentagemComissao deve aceitar valores entre 0 e 100 em COMISSIONADO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      component.porcentagemComissao.setValue('0');
+      expect(component.porcentagemComissao.hasError('porcentagemInvalida')).toBe(false);
+
+      component.porcentagemComissao.setValue('100');
+      expect(component.porcentagemComissao.hasError('porcentagemInvalida')).toBe(false);
+    });
+
+    it('porcentagemComissao deve rejeitar valores acima de 100 ou negativos em COMISSIONADO', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      component.porcentagemComissao.setValue('150');
+      expect(component.porcentagemComissao.hasError('porcentagemInvalida')).toBe(true);
+
+      component.porcentagemComissao.setValue('-1');
+      expect(component.porcentagemComissao.hasError('porcentagemInvalida')).toBe(true);
+    });
+
+    it('porcentagemComissao deve aceitar vírgula como separador decimal', () => {
+      const { component } = criarComponente();
+      component.tipoColaborador.setValue('COMISSIONADO');
+
+      component.porcentagemComissao.setValue('12,5');
+
+      expect(component.porcentagemComissao.valid).toBe(true);
+    });
+  });
+
   describe('modo atualizar', () => {
     it('deve preencher o formulário com os dados do colaborador recebido', () => {
       const { component } = criarComponente({
@@ -184,6 +336,35 @@ describe('ColaboradorFormDialog', () => {
       expect(component.matricula.value).toBe('123456');
       expect(component.salarioBase.value).toBe('1500,75');
       expect(component.tipoColaborador.value).toBe('PADRAO');
+    });
+
+    it('deve converter valorUnidadeProduzida e quantidadeProduzida ao preencher um colaborador PRODUCAO', () => {
+      const { component } = criarComponente({
+        action: 'atualizar',
+        title: 'Atualizar Colaborador',
+        buttonLabel: 'Salvar',
+        colaborador: {
+          ...colaboradorExistente,
+          tipoColaborador: 'PRODUCAO',
+          valorUnidadeProduzida: 10.5,
+          quantidadeProduzida: 30,
+        },
+      });
+
+      expect(component.valorUnidadeProduzida.value).toBe('10,5');
+      expect(component.quantidadeProduzida.value).toBe(30);
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
+
+    it('deve permitir salvar a edição de um colaborador PADRAO com campos de produção zerados', () => {
+      const { component } = criarComponente({
+        action: 'atualizar',
+        title: 'Atualizar Colaborador',
+        buttonLabel: 'Salvar',
+        colaborador: colaboradorExistente,
+      });
+
+      expect(component.colaboradorForm.valid).toBe(true);
     });
 
     it('deve enviar os dados editados ao confirmar', () => {
@@ -204,10 +385,28 @@ describe('ColaboradorFormDialog', () => {
         tipoColaborador: 'PADRAO',
       });
     });
+
+    it('deve revalidar os campos de comissão ao editar um colaborador COMISSIONADO', () => {
+      const { component } = criarComponente({
+        action: 'atualizar',
+        title: 'Atualizar Colaborador',
+        buttonLabel: 'Salvar',
+        colaborador: {
+          ...colaboradorExistente,
+          tipoColaborador: 'COMISSIONADO',
+          valorVendas: 2000,
+          porcentagemComissao: 2.5,
+        },
+      });
+
+      expect(component.valorVendas.valid).toBe(true);
+      expect(component.porcentagemComissao.valid).toBe(true);
+      expect(component.colaboradorForm.valid).toBe(true);
+    });
   });
 
   describe('onCurrencyInput', () => {
-    it('deve remover caracteres que não são dígitos ou vírgula', () => {
+    it('deve remover caracteres que não são dígitos, vírgula ou sinal de menos', () => {
       const { component } = criarComponente();
       const input = document.createElement('input');
       input.value = '12a5';
@@ -239,6 +438,27 @@ describe('ColaboradorFormDialog', () => {
       expect(input.value).toBe('1,23');
     });
 
+    it('deve manter o sinal de menos apenas no início', () => {
+      const { component } = criarComponente();
+      const input = document.createElement('input');
+      input.value = '1-2';
+
+      component.onCurrencyInput(criarEventoInput(input), component.salarioBase);
+
+      expect(input.value).toBe('12');
+    });
+
+    it('deve manter um valor negativo que começa com sinal de menos', () => {
+      const { component } = criarComponente();
+      const input = document.createElement('input');
+      input.value = '-5,00';
+
+      component.onCurrencyInput(criarEventoInput(input), component.salarioBase);
+
+      expect(input.value).toBe('-5,00');
+      expect(component.salarioBase.hasError('min')).toBe(true);
+    });
+
     it('não deve alterar o valor quando já está no formato correto', () => {
       const { component } = criarComponente();
       const input = document.createElement('input');
@@ -250,34 +470,46 @@ describe('ColaboradorFormDialog', () => {
     });
   });
 
-  describe('validação condicional por tipo de colaborador', () => {
-    // Known issue: the conditional validators are attached in instanciarForm() using the
-    // tipoColaborador value at construction time ('PADRAO'). Their closure keeps that value,
-    // so they never report `required` after the user switches the type or in edit mode.
-    // These tests describe the expected behavior; `it.fails` keeps the suite green while the
-    // bug exists. When the bug is fixed, these tests will fail, and `.fails` should be removed.
-
-    it.fails('deve exigir o valor da unidade produzida ao selecionar PRODUCAO', () => {
+  describe('onIntegerInput', () => {
+    it('deve remover caracteres que não são dígitos', () => {
       const { component } = criarComponente();
-      component.tipoColaborador.setValue('PRODUCAO');
+      const input = document.createElement('input');
+      input.value = '12a3,4';
 
-      expect(component.valorUnidadeProduzida.hasError('required')).toBe(true);
+      component.onIntegerInput(criarEventoInput(input), component.quantidadeProduzida);
+
+      expect(input.value).toBe('1234');
+      expect(component.quantidadeProduzida.value).toBe('1234');
     });
 
-    it.fails('deve exigir o valor de vendas ao selecionar COMISSIONADO', () => {
+    it('não deve aceitar vírgula nem casas decimais', () => {
       const { component } = criarComponente();
-      component.tipoColaborador.setValue('COMISSIONADO');
+      const input = document.createElement('input');
+      input.value = '10,5';
 
-      expect(component.valorVendas.hasError('required')).toBe(true);
+      component.onIntegerInput(criarEventoInput(input), component.quantidadeProduzida);
+
+      expect(input.value).toBe('105');
     });
 
-    it('não deve exigir campos de comissão quando o tipo é PADRAO', () => {
+    it('deve manter o sinal de menos apenas no início', () => {
       const { component } = criarComponente();
-      component.nome.setValue('Fernando');
-      component.matricula.setValue('591724');
-      component.salarioBase.setValue('5000,00');
+      const input = document.createElement('input');
+      input.value = '1-2-3';
 
-      expect(component.colaboradorForm.valid).toBe(true);
+      component.onIntegerInput(criarEventoInput(input), component.quantidadeProduzida);
+
+      expect(input.value).toBe('123');
+    });
+
+    it('deve manter um número negativo', () => {
+      const { component } = criarComponente();
+      const input = document.createElement('input');
+      input.value = '-7';
+
+      component.onIntegerInput(criarEventoInput(input), component.quantidadeProduzida);
+
+      expect(input.value).toBe('-7');
     });
   });
 });

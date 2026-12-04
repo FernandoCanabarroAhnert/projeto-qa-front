@@ -7,6 +7,12 @@ import { Subject } from 'rxjs';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideEnvironmentNgxMask } from 'ngx-mask';
 
+import { registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
+import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
+
+registerLocaleData(localePt);
+
 @Injectable()
 export class MyCustomPaginatorIntl implements MatPaginatorIntl {
   changes = new Subject<void>();
@@ -38,6 +44,14 @@ export const appConfig: ApplicationConfig = {
       useValue: {
         appearance: 'outline'
       }
+    },
+    {
+      provide: LOCALE_ID,
+      useValue: 'pt-BR'
+    },
+    {
+      provide: DEFAULT_CURRENCY_CODE,
+      useValue: 'BRL'
     }
   ]
 };

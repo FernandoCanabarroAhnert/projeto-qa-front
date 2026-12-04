@@ -35,15 +35,15 @@
             </ng-container>
             <ng-container matColumnDef="salarioBase">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header> Salário Base </th>
-                <td mat-cell *matCellDef="let row"> {{ row.salarioBase | currency:'BRL' }} </td>
+                <td mat-cell *matCellDef="let row"> {{ row.salarioBase | currency:'BRL':'symbol':'1.2-2':'pt' }} </td>
             </ng-container>
             <ng-container matColumnDef="adicionais">
                 <th mat-header-cell *matHeaderCellDef> Adicionais </th>
-                <td mat-cell *matCellDef="let row"> {{ row.adicionais | currency:'BRL' }} </td>
+                <td mat-cell *matCellDef="let row"> {{ row.adicionais | currency:'BRL':'symbol':'1.2-2':'pt' }} </td>
             </ng-container>
             <ng-container matColumnDef="salarioFinal">
                 <th mat-header-cell *matHeaderCellDef> Salário Final </th>
-                <td mat-cell *matCellDef="let row"> {{ row.salarioFinal | currency:'BRL' }} </td>
+                <td mat-cell *matCellDef="let row"> {{ row.salarioFinal | currency:'BRL':'symbol':'1.2-2':'pt' }} </td>
             </ng-container>
             <ng-container matColumnDef="tipoColaborador">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header> Tipo de Colaborador </th>

@@ -1,5 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
@@ -40,6 +41,14 @@ export class ColaboradorFormDialog implements OnInit {
 
   protected readonly data = inject(MAT_DIALOG_DATA);
   protected readonly dialogRef = inject(MatDialogRef<ColaboradorFormDialog>);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly camposDependentesDoTipo = [
+    'valorUnidadeProduzida',
+    'quantidadeProduzida',
+    'valorVendas',
+    'porcentagemComissao',
+  ];
 
   ngOnInit(): void {
     this.instanciarForm();
@@ -49,7 +58,9 @@ export class ColaboradorFormDialog implements OnInit {
         matricula: this.data.colaborador.matricula,
         salarioBase: this.data.colaborador.salarioBase.toString().replace('.', ','),
         tipoColaborador: this.data.colaborador.tipoColaborador,
-        valorUnidadeProduzida: this.data.colaborador.valorUnidadeProduzida ? `${this.data.colaborador.valorUnidadeProduzida}` : null,
+        valorUnidadeProduzida: this.data.colaborador.valorUnidadeProduzida != null
+                              ? this.data.colaborador.valorUnidadeProduzida.toString().replace('.', ',')
+                              : null,
         quantidadeProduzida: this.data.colaborador.quantidadeProduzida ?? null,
         valorVendas: this.data.colaborador.valorVendas ? `${this.data.colaborador.valorVendas}` : null,
         porcentagemComissao: this.data.colaborador.porcentagemComissao ? `${this.data.colaborador.porcentagemComissao}` : null,
@@ -134,7 +145,8 @@ export class ColaboradorFormDialog implements OnInit {
   onCurrencyInput(event: Event, formControl: FormControl): void {
     const input = event.target as HTMLInputElement;
     let value = input.value;
-    value = value.replace(/[^\d,]/g, '');
+    value = value.replace(/[^\d,-]/g, '');
+    value = value.replace(/(?!^)-/g, '');
     const parts = value.split(',');
     if (parts.length > 2) {
       value = parts[0] + ',' + parts.slice(1).join('');
@@ -151,35 +163,85 @@ export class ColaboradorFormDialog implements OnInit {
 
   onIntegerInput(event: Event, formControl: FormControl): void {
     const input = event.target as HTMLInputElement;
-    const value = input.value.replace(/\D/g, '');
+    let value = input.value;
+    value = value.replace(/[^\d-]/g, '');
+    value = value.replace(/(?!^)-/g, '');
     input.value = value;
-    formControl.setValue(value ? Number(value) : null, {
-        emitEvent: false
+    formControl.setValue(value, {
+      emitEvent: false
     });
-  }
-
-  validarCampoEspecificoTipoColaborador(tipoColaboradorCampo: TipoColaborador) {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const invalid = (control.value == null || control.value === '') && this.tipoColaborador.value === tipoColaboradorCampo;
-      return invalid ? {required: true} : null;
-    };
   }
 
   private instanciarForm() {
     this.colaboradorForm = new FormGroup({
       nome: new FormControl<string>('', [Validators.required]),
       matricula: new FormControl<string>('', [Validators.required]),
-      salarioBase: new FormControl<string | null>(null, [Validators.required]),
+      salarioBase: new FormControl<string | null>(null, [Validators.required, this.validarValorPositivo]),
       tipoColaborador: new FormControl<string>('PADRAO', [Validators.required]),
-      valorUnidadeProduzida: new FormControl<number | null>(null),
-      quantidadeProduzida: new FormControl<number | null>(null, [Validators.min(1)]),
-      valorVendas: new FormControl<number | null>(null),
-      porcentagemComissao: new FormControl<number | null>(null),
-    })
-    this.valorUnidadeProduzida.setValidators(this.validarCampoEspecificoTipoColaborador('PRODUCAO'));
-    this.quantidadeProduzida.setValidators(this.validarCampoEspecificoTipoColaborador('PRODUCAO'));
-    this.valorVendas.setValidators(this.validarCampoEspecificoTipoColaborador('COMISSIONADO'));
-    this.porcentagemComissao.setValidators(this.validarCampoEspecificoTipoColaborador('COMISSIONADO'));
+      valorUnidadeProduzida: new FormControl<string | null>(null, [
+        this.validarCampoDoTipo('PRODUCAO', [this.validarValorPositivo]),
+      ]),
+      quantidadeProduzida: new FormControl<string | null>(null, [
+        this.validarCampoDoTipo('PRODUCAO', [this.validarValorPositivo]),
+      ]),
+      valorVendas: new FormControl<string | null>(null, [
+        this.validarCampoDoTipo('COMISSIONADO', [this.validarValorPositivo]),
+      ]),
+      porcentagemComissao: new FormControl<number | null>(null, [
+        this.validarCampoDoTipo('COMISSIONADO', [this.validarPorcentagem]),
+      ]),
+    });
+
+    // Trocar o tipo altera quais campos são obrigatórios, então os dependentes são revalidados.
+    this.tipoColaborador.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.revalidarCamposDependentes());
+  }
+
+  private revalidarCamposDependentes(): void {
+    this.camposDependentesDoTipo.forEach((nome) =>
+      this.colaboradorForm.get(nome)?.updateValueAndValidity({ emitEvent: false })
+    );
+  }
+
+  // Aplica as regras do campo somente quando o tipo atual é o tipo que o utiliza.
+  // Campos de outros tipos ficam ocultos e não podem bloquear o envio.
+  private validarCampoDoTipo(tipo: TipoColaborador, regras: ValidatorFn[]): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const tipoAtual = control.parent?.get('tipoColaborador')?.value;
+      if (tipoAtual !== tipo) {
+        return null;
+      }
+      const validador = Validators.compose([Validators.required, ...regras]);
+      return validador ? validador(control) : null;
+    };
+  }
+
+  private validarValorPositivo(control: AbstractControl): ValidationErrors | null {
+    const valor = control.value;
+    if (valor == null || valor === '') {
+      return null;
+    }
+    const numero = Number(valor.toString().replace(',', '.'));
+    return numero > 0 ? null : { min: true };
+  }
+
+  private validarPorcentagem(
+    control: AbstractControl
+  ): ValidationErrors | null {
+    const valor = control.value;
+
+    if (valor == null || valor === '') {
+      return null;
+    }
+
+    const numero = Number(
+      valor.toString().replace(',', '.')
+    );
+
+    return Number.isFinite(numero) && numero >= 0 && numero <= 100
+      ? null
+      : { porcentagemInvalida: true };
   }
 
 }

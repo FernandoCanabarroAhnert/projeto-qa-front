@@ -32,7 +32,10 @@
                     <input type="text" matInput placeholder="Ex. 5000,00" [formControl]="salarioBase"
                         (input)="onCurrencyInput($event, salarioBase)">
                     @if (salarioBase.hasError('required')) {
-                    <mat-error>O salário base é obrigatório</mat-error>
+                        <mat-error>O salário base é obrigatório</mat-error>
+                    }
+                    @if (salarioBase.hasError('min')) {
+                        <mat-error>O salário base deve ser positivo</mat-error>
                     }
                 </mat-form-field>
                 <mat-form-field>
@@ -43,7 +46,7 @@
                         }
                     </mat-select>
                     @if (tipoColaborador.hasError('required')) {
-                    <mat-error>O tipo de colaborador é obrigatório</mat-error>
+                        <mat-error>O tipo de colaborador é obrigatório</mat-error>
                     }
                 </mat-form-field>
                 @if (tipoColaborador.value === 'COMISSIONADO') {
@@ -57,16 +60,19 @@
                         @if (valorVendas.hasError('required')) {
                             <mat-error>O valor das vendas é obrigatório</mat-error>
                         }
+                        @if (valorVendas.hasError('min')) {
+                            <mat-error>O valor das vendas deve ser positivo</mat-error>
+                        }
                     </mat-form-field>
                     <mat-form-field>
                         <mat-label>Porcentagem de Comissão</mat-label>
-                        <input type="text" matInput placeholder="Ex. 2,5" maxLength="4" [formControl]="porcentagemComissao"
+                        <input type="text" matInput placeholder="Ex. 2,5" [formControl]="porcentagemComissao"
                             (input)="onCurrencyInput($event, porcentagemComissao)" class="percentage-input">
-                        @if (porcentagemComissao.value && porcentagemComissao.value.length > 0) {
-                            <span class="percentage-symbol">%</span>
-                        }
                         @if (porcentagemComissao.hasError('required')) {
                             <mat-error>A porcentagem de comissão é obrigatória</mat-error>
+                        }
+                        @if (porcentagemComissao.hasError('porcentagemInvalida')) {
+                            <mat-error>A porcentagem de comissão deve estar entre 0 e 100</mat-error>
                         }
                     </mat-form-field>
                 }
@@ -81,12 +87,14 @@
                         @if (valorUnidadeProduzida.hasError('required')) {
                             <mat-error>O valor da unidade produzida é obrigatório</mat-error>
                         }
+                        @if (valorUnidadeProduzida.hasError('min')) {
+                            <mat-error>O valor da unidade produzida deve ser positivo</mat-error>
+                        }
                     </mat-form-field>
                     <mat-form-field>
                         <mat-label>Quantidade Produzida</mat-label>
                         <input
                             type="text"
-                            inputmode="numeric"
                             matInput
                             placeholder="Ex. 100"
                             [formControl]="quantidadeProduzida"
